@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import GuideList from '../components/GuideList.astro';
+import { u } from '../lib/url.js';
+---
+<Base title="Page not found" description="This page does not exist. Try the Game-Ready Check or one of the guides.">
+  <h1>Page not found</h1>
+  <p>Try the <a href={u('tools/game-ready-check/')}>Game-Ready Check</a> or one of the guides below.</p>
+  <GuideList />
+</Base>
