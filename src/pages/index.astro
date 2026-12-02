@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Checker from '../components/Checker.astro';
+import GuideList from '../components/GuideList.astro';
+
+const description = 'Free in-browser checker and plain guides for getting 3D models from Blender, AI generators and asset packs into Roblox, Godot and Unity.';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Mesh to Game',
+  url: new URL(import.meta.env.BASE_URL, Astro.site).href,
+  description,
+};
+---
+<Base title="Mesh to Game" description={description} jsonLd={jsonLd}>
+  <h1>Get any 3D model working in your game</h1>
+  <p>Triangle limits, missing textures, wrong scale, flipped faces. Check a model against Roblox, Godot or Unity
+  in a few seconds, then fix what fails with a step-by-step guide.</p>
+  <Checker />
+  <h2>Guides</h2>
+  <GuideList />
+</Base>

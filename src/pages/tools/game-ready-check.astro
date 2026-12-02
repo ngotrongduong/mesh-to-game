@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import Checker from '../../components/Checker.astro';
+import { u } from '../../lib/url.js';
+const description = 'Free Game-Ready Check: drop a GLB, glTF, FBX or OBJ and see triangles per mesh against Roblox limits and mobile budgets, size in studs and metres, textures and materials.';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Game-Ready Check',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any (runs in the browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description,
+};
+---
+<Base title="Game-Ready Check: is this 3D model OK for Roblox, Godot, Unity?" description={description} jsonLd={jsonLd}>
+  <h1>Game-Ready Check</h1>
+  <p>Find out before you import whether a model will fit. The check runs on your computer; nothing is uploaded.</p>
+  <Checker />
+  <h2>What it checks</h2>
+  <ul>
+    <li><b>Triangles per mesh</b> against Roblox's 20,000 per MeshPart and 4,000 per rigid accessory, or a typical budget for mobile and PC games. <a href={u('guides/roblox-mesh-triangle-limit/')}>Over the limit?</a></li>
+    <li><b>Size</b> in metres and Roblox studs. <a href={u('guides/roblox-studs-to-meters/')}>Studs explained</a></li>
+    <li><b>Textures</b>: resolution against the target's maximum and what is usually enough.</li>
+    <li><b>Materials</b>: each extra one costs a draw call and another set of textures.</li>
+    <li><b>Unapplied scale</b> on meshes, the usual cause of models arriving at the wrong size. <a href={u('guides/blender-to-unity-rotation-scale/')}>Fix it</a></li>
+  </ul>
+  <p>Limits for Roblox come from Roblox's own specifications; for Godot and Unity there is no hard limit, so the budgets shown are rules of thumb.</p>
+</Base>

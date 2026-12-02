@@ -1,0 +1,15 @@
+---
+const guides = Object.values(import.meta.glob('../pages/guides/*.md', { eager: true }))
+  .sort((a, b) => a.frontmatter.title.localeCompare(b.frontmatter.title));
+const href = (url) => (url.endsWith('/') ? url : url + '/');
+---
+<ul class="guides">
+  {guides.map((g) => (
+    <li><a href={href(g.url)}>{g.frontmatter.title}</a><br /><span>{g.frontmatter.description}</span></li>
+  ))}
+</ul>
+<style>
+  .guides { list-style:none; padding:0; }
+  .guides li { margin:0 0 16px; }
+  .guides span { color:var(--muted); font-size:15px; }
+</style>

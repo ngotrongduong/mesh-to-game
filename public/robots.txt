@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ngotrongduong.github.io/mesh-to-game/sitemap-index.xml

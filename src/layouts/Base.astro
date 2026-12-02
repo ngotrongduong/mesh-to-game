@@ -1,0 +1,61 @@
+---
+import { u } from '../lib/url.js';
+const { title, description, jsonLd = null, type = 'website' } = Astro.props;
+const SITE = 'Mesh to Game';
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const fullTitle = title === SITE ? title : `${title} | ${SITE}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
+  <link rel="sitemap" href={u('sitemap-index.xml')} />
+  <meta property="og:type" content={type} />
+  <meta property="og:site_name" content={SITE} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta name="twitter:card" content="summary" />
+  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  <style is:global>
+    :root { --ink:#1b1f24; --muted:#5b6470; --line:#e3e6ea; --bg:#fafbfc; --accent:#1f6feb; --ok:#1a7f37; --warn:#9a6700; --fail:#cf222e; }
+    * { box-sizing: border-box; }
+    body { margin:0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+    a { color:var(--accent); }
+    header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+    header { display:flex; gap:20px; align-items:center; padding-top:18px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+    header .logo { font-weight:700; color:var(--ink); text-decoration:none; margin-right:auto; }
+    header nav a { color:var(--muted); text-decoration:none; margin-left:16px; font-size:15px; }
+    main { padding-top: 28px; padding-bottom: 48px; }
+    h1 { font-size: 2rem; line-height:1.2; margin: 0 0 12px; }
+    h2 { margin-top: 2em; font-size:1.4rem; }
+    h3 { font-size:1.1rem; }
+    code { background:#eef1f4; padding:1px 5px; border-radius:4px; font-size:.92em; }
+    pre { background:#1b1f24; color:#e6edf3; padding:14px; border-radius:8px; overflow:auto; }
+    pre code { background:none; padding:0; }
+    table { border-collapse: collapse; width:100%; font-size:.95em; }
+    th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+    img { max-width:100%; height:auto; }
+    footer { color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:18px; padding-bottom:30px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo" href={u()}>Mesh to Game</a>
+    <nav>
+      <a href={u('tools/game-ready-check/')}>Checker</a>
+      <a href={u('guides/')}>Guides</a>
+    </nav>
+  </header>
+  <main><slot /></main>
+  <footer>
+    Practical guides for getting 3D models into Roblox, Godot and Unity. Files you check stay in your browser.
+    · <a href={u('about/')}>About</a>
+  </footer>
+</body>
+</html>

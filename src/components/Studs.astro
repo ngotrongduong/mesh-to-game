@@ -1,0 +1,47 @@
+---
+---
+<section class="studs">
+  <h2>Studs ⇄ metres</h2>
+  <div class="row">
+    <input class="v" type="number" value="5" step="any" aria-label="Value" />
+    <select class="unit" aria-label="Unit">
+      <option value="stud">studs</option>
+      <option value="m">metres</option>
+      <option value="cm">centimetres</option>
+      <option value="ft">feet</option>
+    </select>
+  </div>
+  <table>
+    <thead><tr><th></th><th>Physics scale<br><small>1 stud = 0.28 m</small></th><th>Avatar look<br><small>1 stud ≈ 0.35 m</small></th></tr></thead>
+    <tbody class="res"></tbody>
+  </table>
+</section>
+<style>
+  .studs { border:1px solid var(--line); background:#fff; border-radius:10px; padding:16px 18px; margin:20px 0 28px; }
+  .studs h2 { margin:0 0 10px; font-size:1.15rem; }
+  .row { display:flex; gap:10px; margin-bottom:12px; }
+  input, select { font:inherit; padding:6px 8px; }
+  input { width:140px; }
+</style>
+<script>
+  const M = { stud: null, m: 1, cm: 0.01, ft: 0.3048 };
+  for (const box of document.querySelectorAll('.studs')) {
+    const v = box.querySelector('.v'), unit = box.querySelector('.unit'), res = box.querySelector('.res');
+    const n = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 3 });
+    const draw = () => {
+      const x = Number(v.value) || 0;
+      const row = (perStud) => {
+        const studs = unit.value === 'stud' ? x : (x * M[unit.value]) / perStud;
+        const m = studs * perStud;
+        return { studs, m };
+      };
+      const a = row(0.28), b = row(0.35);
+      res.innerHTML = `<tr><td>Studs</td><td>${n(a.studs)}</td><td>${n(b.studs)}</td></tr>
+        <tr><td>Metres</td><td>${n(a.m)}</td><td>${n(b.m)}</td></tr>
+        <tr><td>Feet</td><td>${n(a.m / 0.3048)}</td><td>${n(b.m / 0.3048)}</td></tr>`;
+    };
+    v.addEventListener('input', draw);
+    unit.addEventListener('change', draw);
+    draw();
+  }
+</script>

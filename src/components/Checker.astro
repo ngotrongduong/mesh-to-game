@@ -1,0 +1,138 @@
+---
+import { TARGETS } from '../lib/rules.js';
+const { compact = false } = Astro.props;
+---
+<section class="checker" data-base={import.meta.env.BASE_URL}>
+  <h2 class="ck-title">{compact ? 'Check your model now' : 'Drop a model to check it'}</h2>
+  <p class="ck-note">GLB, glTF (with its .bin and textures), FBX or OBJ. The file is read in your browser and never uploaded.</p>
+  <div class="ck-row">
+    <label>Target
+      <select class="ck-target">
+        {Object.entries(TARGETS).map(([k, t]) => <option value={k}>{t.label}</option>)}
+      </select>
+    </label>
+    <label class="ck-drop">
+      <input class="ck-file" type="file" multiple accept=".glb,.gltf,.bin,.fbx,.obj,.png,.jpg,.jpeg,.webp" />
+      <span>Choose files or drop them here</span>
+    </label>
+  </div>
+  <div class="ck-out" aria-live="polite"></div>
+</section>
+
+<style>
+  .checker { border:1px solid var(--line); background:#fff; border-radius:10px; padding:16px 18px; margin:20px 0 28px; }
+  .ck-title { margin:0 0 4px; font-size:1.15rem; }
+  .ck-note { margin:0 0 12px; color:var(--muted); font-size:14px; }
+  .ck-row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  select { font:inherit; padding:6px 8px; margin-left:6px; }
+  .ck-drop { flex:1; min-width:220px; border:2px dashed var(--line); border-radius:8px; padding:14px; text-align:center; cursor:pointer; color:var(--muted); }
+  .ck-drop.over { border-color:var(--accent); color:var(--accent); }
+  .ck-drop input { display:none; }
+  .ck-out :global(ul) { list-style:none; padding:0; }
+  .ck-out :global(li) { padding:6px 10px; border-left:4px solid; margin:6px 0; background:#f6f8fa; }
+  .ck-out :global(.ok) { border-color:var(--ok); }
+  .ck-out :global(.warn) { border-color:var(--warn); }
+  .ck-out :global(.fail) { border-color:var(--fail); }
+  .ck-out :global(.err) { color:var(--fail); }
+  .ck-out :global(table) { margin-top:10px; font-size:14px; }
+</style>
+
+<script>
+  import { check, TARGETS, STUD_M } from '../lib/rules.js';
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
+
+  async function load(files) {
+    const THREE = await import('three');
+    const main = files.find((f) => /\.(glb|gltf|fbx|obj)$/i.test(f.name));
+    if (!main) throw new Error('No .glb, .gltf, .fbx or .obj file among the files you chose.');
+    const blobs = new Map(files.map((f) => [f.name.toLowerCase(), URL.createObjectURL(f)]));
+    const manager = new THREE.LoadingManager();
+    manager.setURLModifier((url) => blobs.get(decodeURIComponent(url.split(/[\\/]/).pop()).toLowerCase()) ?? url);
+    const ext = main.name.split('.').pop().toLowerCase();
+    let root;
+    if (ext === 'glb' || ext === 'gltf') {
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js');
+      const loader = new GLTFLoader(manager);
+      loader.setDRACOLoader(new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/'));
+      const gltf = await loader.loadAsync(blobs.get(main.name.toLowerCase()));
+      root = gltf.scene;
+    } else if (ext === 'fbx') {
+      const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+      root = new FBXLoader(manager).parse(await main.arrayBuffer(), '');
+    } else {
+      const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js');
+      root = new OBJLoader(manager).parse(await main.text());
+    }
+    // Textures decode asynchronously; give them a moment so their sizes are known.
+    await new Promise((r) => setTimeout(r, 300));
+    return { THREE, root, ext, name: main.name };
+  }
+
+  function measure(THREE, root) {
+    const meshes = [], mats = new Set(), tex = new Map();
+    let bones = 0, scaled = false;
+    root.traverse((o) => {
+      if (o.isBone) bones++;
+      if (!o.isMesh) return;
+      const g = o.geometry;
+      const tris = Math.round((g.index ? g.index.count : g.attributes.position.count) / 3);
+      meshes.push({ name: o.name || g.name || '(unnamed)', tris });
+      if (['x', 'y', 'z'].some((a) => Math.abs(Math.abs(o.scale[a]) - 1) > 1e-3)) scaled = true;
+      for (const m of [].concat(o.material)) {
+        mats.add(m.uuid);
+        for (const k of MAPS) {
+          const t = m[k];
+          const img = t && t.image;
+          if (img && img.width) tex.set(t.uuid, { name: t.name || `${m.name || 'material'} ${k}`, w: img.width, h: img.height });
+        }
+      }
+    });
+    const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+    return { meshes, materials: mats.size, textures: [...tex.values()], bones, scaled, size: [size.x, size.y, size.z] };
+  }
+
+  function render(box, stats, meta) {
+    const target = box.querySelector('.ck-target').value;
+    const base = box.dataset.base.replace(/\/$/, '');
+    const results = check(stats, target);
+    const total = stats.meshes.reduce((s, m) => s + m.tris, 0);
+    const n = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const [x, y, z] = stats.size;
+    const unit = meta.ext === 'fbx' ? 'file units (FBX is often centimetres)' : meta.ext === 'obj' ? 'file units' : 'm';
+    const studs = meta.ext === 'glb' || meta.ext === 'gltf'
+      ? `<br>= ${n(x / 0.35)} × ${n(y / 0.35)} × ${n(z / 0.35)} studs at avatar scale (0.35 m), or ${n(x / STUD_M)} × ${n(y / STUD_M)} × ${n(z / STUD_M)} at physics scale (0.28 m). <a href="${base}/guides/roblox-studs-to-meters/">Which one?</a>` : '';
+    const src = TARGETS[target].source ? ` <a href="${TARGETS[target].source}" rel="nofollow noopener">Limits source</a>.` : ' Budgets for this target are rules of thumb, not engine limits.';
+    const rows = [...stats.meshes].sort((a, b) => b.tris - a.tris).slice(0, 15)
+      .map((m) => `<tr><td>${esc(m.name)}</td><td>${n(m.tris)}</td></tr>`).join('');
+    box.querySelector('.ck-out').innerHTML = `
+      <p><b>${esc(meta.name)}</b>: ${stats.meshes.length} mesh(es), ${n(total)} triangles, ${stats.materials} material(s),
+      ${stats.textures.length} texture(s), ${stats.bones} bone(s).<br>Size: ${n(x)} × ${n(y)} × ${n(z)} ${unit}${studs}</p>
+      <ul>${results.map((r) => `<li class="${r.level}">${r.level === 'ok' ? '✓' : r.level === 'warn' ? '!' : '✗'} ${esc(r.text)}${r.guide ? ` <a href="${base}/guides/${r.guide}/">How to fix</a>` : ''}</li>`).join('')}</ul>
+      <p class="ck-note">${esc(TARGETS[target].label)}.${src}</p>
+      <table><thead><tr><th>Mesh</th><th>Triangles</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  for (const box of document.querySelectorAll('.checker')) {
+    let last = null;
+    const out = box.querySelector('.ck-out');
+    const run = async (files) => {
+      out.textContent = 'Reading…';
+      try {
+        const { THREE, root, ext, name } = await load([...files]);
+        last = { stats: measure(THREE, root), meta: { ext, name } };
+        render(box, last.stats, last.meta);
+      } catch (e) {
+        out.innerHTML = `<p class="err">Could not read this file: ${esc(e.message || e)}</p>`;
+      }
+    };
+    box.querySelector('.ck-file').addEventListener('change', (e) => e.target.files.length && run(e.target.files));
+    box.querySelector('.ck-target').addEventListener('change', () => last && render(box, last.stats, last.meta));
+    const drop = box.querySelector('.ck-drop');
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); run(e.dataTransfer.files); });
+  }
+</script>

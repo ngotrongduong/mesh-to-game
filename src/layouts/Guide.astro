@@ -1,0 +1,61 @@
+---
+import Base from './Base.astro';
+import Checker from '../components/Checker.astro';
+import Studs from '../components/Studs.astro';
+import { u } from '../lib/url.js';
+
+const { frontmatter: fm } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const all = Object.values(import.meta.glob('../pages/guides/*.md', { eager: true }));
+const others = all.filter((g) => g.frontmatter.title !== fm.title).slice(0, 4);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'TechArticle',
+      headline: fm.title,
+      description: fm.description,
+      datePublished: fm.published,
+      dateModified: fm.updated ?? fm.published,
+      mainEntityOfPage: canonical,
+      author: { '@type': 'Organization', name: 'Mesh to Game' },
+      publisher: { '@type': 'Organization', name: 'Mesh to Game' },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Guides', item: new URL(u('guides/'), Astro.site).href },
+        { '@type': 'ListItem', position: 2, name: fm.title, item: canonical },
+      ],
+    },
+  ],
+};
+const date = (d) => new Date(d).toISOString().slice(0, 10);
+---
+<Base title={fm.title} description={fm.description} jsonLd={jsonLd} type="article">
+  <article>
+    <h1>{fm.title}</h1>
+    <p class="meta">Updated {date(fm.updated ?? fm.published)}</p>
+    {fm.tool === 'studs' ? <Studs /> : <Checker compact />}
+    <slot />
+    {fm.sources?.length > 0 && (
+      <section class="sources">
+        <h2>Sources</h2>
+        <ul>{fm.sources.map((s) => <li><a href={s} rel="nofollow noopener">{s.replace(/^https?:\/\//, '')}</a></li>)}</ul>
+      </section>
+    )}
+  </article>
+  {others.length > 0 && (
+    <aside class="more">
+      <h2>More guides</h2>
+      <ul>{others.map((g) => <li><a href={g.url.endsWith('/') ? g.url : g.url + '/'}>{g.frontmatter.title}</a></li>)}</ul>
+    </aside>
+  )}
+</Base>
+<style>
+  .meta { color: var(--muted); font-size: 14px; margin-top: 0; }
+  .sources { font-size: 14px; color: var(--muted); }
+  .sources h2 { font-size: 1rem; }
+  .more { border-top: 1px solid var(--line); margin-top: 40px; }
+</style>
