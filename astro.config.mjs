@@ -2,10 +2,9 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-// GitHub Pages project site. When a custom domain is added: set `site` to it and `base` to '/'.
+// Cloudflare Pages. When a custom domain is added: set `site` to it.
 export default defineConfig({
-  site: 'https://ngotrongduong.github.io',
-  base: '/mesh-to-game',
+  site: 'https://meshtogame.pages.dev',
   trailingSlash: 'always',
   integrations: [sitemap()],
 });
